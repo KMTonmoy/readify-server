@@ -11,4 +11,10 @@ const loginSchema = z.object({
   password: z.string().min(1, "Password required"),
 });
 
-module.exports = { registerSchema, loginSchema };
+const syncSchema = z.object({
+  email: z.string().trim().toLowerCase().email("Invalid email"),
+  name: z.string().trim().max(80).optional().default(""),
+  photoURL: z.string().trim().max(500).optional().default(""),
+});
+
+module.exports = { registerSchema, loginSchema, syncSchema };

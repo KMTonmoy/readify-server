@@ -17,4 +17,10 @@ const me = asyncHandler(async (req, res) => {
   ApiResponse.success(res, { user }, "Profile fetched");
 });
 
-module.exports = { register, login, me };
+const sync = asyncHandler(async (req, res) => {
+  const { user, created } = await authService.syncUser(req.body);
+  if (created) return ApiResponse.created(res, { user, created }, "User saved");
+  ApiResponse.success(res, { user, created }, "User already exists");
+});
+
+module.exports = { register, login, me, sync };

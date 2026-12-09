@@ -19,7 +19,7 @@ async function register({ name, email, password }) {
 
 async function login({ email, password }) {
   const user = await User.findOne({ email }).select("+password");
-  if (!user) throw new ApiError(401, "Incorrect email or password");
+  if (!user || !user.password) throw new ApiError(401, "Incorrect email or password");
 
   const ok = await user.comparePassword(password);
   if (!ok) throw new ApiError(401, "Incorrect email or password");
@@ -34,4 +34,21 @@ async function getMe(userId) {
   return user;
 }
 
-module.exports = { register, login, getMe, signToken };
+async function syncUser({ email, name, photoURL }) {
+  const existing = await User.findOne({ email });
+  if (existing) return { user: existing, created: false };
+
+  const displayName = name.length >= 2 ? name : email.split("@")[0].padEnd(2, "_");
+
+  try {
+    const user = await User.create({ name: displayName, email, photoURL });
+    return { user, created: true };
+  } catch (error) {
+    if (error.code !== 11000) throw error;
+    const raced = await User.findOne({ email });
+    if (!raced) throw error;
+    return { user: raced, created: false };
+  }
+}
+
+module.exports = { register, login, getMe, signToken, syncUser };
