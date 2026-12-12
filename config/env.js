@@ -1,6 +1,6 @@
 require("dotenv").config();
 
-const required = ["MONGODB_URI", "JWT_SECRET"];
+const required = ["MONGODB_URI", "JWT_SECRET", "FIREBASE_PROJECT_ID"];
 for (const key of required) {
   if (!process.env[key]) {
     throw new Error(`Missing required env variable: ${key}`);
@@ -14,4 +14,5 @@ module.exports = {
   jwtSecret: process.env.JWT_SECRET,
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || "7d",
   clientUrl: process.env.CLIENT_URL || "http://localhost:3000",
+  firebaseProjectId: process.env.FIREBASE_PROJECT_ID,
 };

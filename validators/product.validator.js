@@ -3,6 +3,20 @@ const { z } = require("zod");
 const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const objectId = z.string().regex(/^[0-9a-fA-F]{24}$/, "Invalid id");
 
+const cloudinaryUrl = z
+  .string()
+  .trim()
+  .max(500)
+  .url("Invalid image URL")
+  .refine((value) => {
+    try {
+      const url = new URL(value);
+      return url.protocol === "https:" && url.hostname === "res.cloudinary.com";
+    } catch {
+      return false;
+    }
+  }, "Images must be uploaded to Cloudinary");
+
 const productBase = z.object({
   title: z.string().trim().min(1).max(200),
   slug: z.string().trim().toLowerCase().regex(slugPattern, "Invalid slug").optional(),
@@ -26,7 +40,10 @@ const productBase = z.object({
   cover: z.string().trim().max(300).default(""),
   accent: z.string().trim().max(50).default(""),
   text: z.string().trim().max(50).default(""),
-  image: z.string().trim().max(500).default(""),
+  images: z
+    .array(cloudinaryUrl)
+    .min(1, "Upload at least 1 photo")
+    .max(4, "You can upload at most 4 photos"),
   isActive: z.boolean().default(true),
 });
 

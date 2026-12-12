@@ -30,6 +30,14 @@ const productSchema = new mongoose.Schema(
     accent: { type: String, default: "" },
     text: { type: String, default: "" },
     image: { type: String, default: "" },
+    images: {
+      type: [String],
+      default: [],
+      validate: {
+        validator: (value) => value.length <= 4,
+        message: "A product can have at most 4 images",
+      },
+    },
     isActive: { type: Boolean, default: true },
     createdBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
   },

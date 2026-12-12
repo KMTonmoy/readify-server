@@ -93,7 +93,12 @@ async function create(data, userId) {
     slug = await uniqueSlug(slugify(data.title));
   }
 
-  return Product.create({ ...data, slug, createdBy: userId });
+  return Product.create({
+    ...data,
+    slug,
+    image: data.images[0],
+    createdBy: userId,
+  });
 }
 
 async function update(id, data) {
@@ -111,6 +116,8 @@ async function update(id, data) {
       throw new ApiError(409, "Slug already in use");
     }
   }
+
+  if (data.images) data.image = data.images[0];
 
   product.set(data);
   await product.save();

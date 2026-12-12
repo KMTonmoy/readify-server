@@ -3,22 +3,40 @@ const env = require("../config/env");
 const ApiError = require("../utils/ApiError");
 const User = require("../models/user.model");
 const asyncHandler = require("../utils/asyncHandler");
+const {
+  verifyFirebaseIdToken,
+  isFirebaseToken,
+} = require("../utils/firebaseToken");
+
+function readToken(req) {
+  const header = req.headers.authorization || "";
+  return header.startsWith("Bearer ") ? header.slice(7) : null;
+}
 
 const protect = asyncHandler(async (req, res, next) => {
-  const header = req.headers.authorization || "";
-  const token = header.startsWith("Bearer ") ? header.slice(7) : null;
-
+  const token = readToken(req);
   if (!token) throw new ApiError(401, "Not authenticated");
 
-  let payload;
-  try {
-    payload = jwt.verify(token, env.jwtSecret);
-  } catch {
-    throw new ApiError(401, "Invalid or expired token");
-  }
+  let user;
 
-  const user = await User.findById(payload.id);
-  if (!user) throw new ApiError(401, "User no longer exists");
+  if (isFirebaseToken(token)) {
+    const decoded = await verifyFirebaseIdToken(token);
+    user = await User.findOne({ email: decoded.email });
+    if (!user) throw new ApiError(401, "Profile not synced yet");
+
+    if (user.role === "admin" && !decoded.emailVerified) {
+      throw new ApiError(403, "Verify your email to use admin access");
+    }
+  } else {
+    let payload;
+    try {
+      payload = jwt.verify(token, env.jwtSecret, { algorithms: ["HS256"] });
+    } catch {
+      throw new ApiError(401, "Invalid or expired token");
+    }
+    user = await User.findById(payload.id);
+    if (!user) throw new ApiError(401, "User no longer exists");
+  }
 
   req.user = user;
   next();
